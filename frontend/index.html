@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mago Bank - Registro</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4ff; }
+    .container { max-width: 400px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #3b2b73; }
+    label { display: block; margin-top: 10px; }
+    input { width: 100%; padding: 8px; margin-top: 5px; }
+    button { margin-top: 15px; width: 100%; padding: 10px; background: #3b2b73; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #2d2156; }
+    .message { margin-top: 10px; font-size: 0.9em; }
+    .link { margin-top: 10px; text-align: center; font-size: 0.9em; }
+    a { color: #3b2b73; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mago Bank - Registro</h1>
+    <form id="registerForm">
+      <label>Nombre completo</label>
+      <input type="text" id="name" required />
+
+      <label>Correo electrónico</label>
+      <input type="email" id="email" required />
+
+      <label>Contraseña</label>
+      <input type="password" id="password" required minlength="8" />
+
+      <button type="submit">Crear cuenta</button>
+    </form>
+    <div class="message" id="msg"></div>
+    <div class="link">
+      ¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const msg = document.getElementById('msg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (password.length < 8) {
+        msg.textContent = 'La contraseña debe tener al menos 8 caracteres.';
+        msg.style.color = 'red';
+        return;
+      }
+
+      try {
+        const res = await fetch('http://localhost:3000/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.error || 'Error en el registro';
+          msg.style.color = 'red';
+        } else {
+          msg.textContent = 'Registro exitoso. Redirigiendo al login...';
+          msg.style.color = 'green';
+          setTimeout(() => {
+            window.location.href = 'login.html';
+          }, 1500);
+        }
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Error de conexión con el servidor';
+        msg.style.color = 'red';
+      }
+    });
+  </script>
+</body>
+</html>
+

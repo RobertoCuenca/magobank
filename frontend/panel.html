@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Mago Bank - Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f4ff; }
+    .container { max-width: 700px; margin: 30px auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    h1 { color: #3b2b73; }
+    .user-info { margin-bottom: 20px; }
+    .magys { margin: 20px 0; padding: 15px; background: #eee8ff; border-radius: 6px; }
+    label { display: block; margin-top: 10px; }
+    input { padding: 6px; width: 100px; }
+    button { margin-top: 10px; padding: 8px 12px; background: #3b2b73; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #2d2156; }
+    .message { margin-top: 10px; font-size: 0.9em; }
+    .top-links { text-align: right; font-size: 0.9em; }
+    a { color: #3b2b73; text-decoration: none; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-links">
+      <a href="chat.html">Ir al chat con Magdy</a> |
+      <a href="#" id="logoutLink">Cerrar sesión</a>
+    </div>
+
+    <h1>Panel de Mago Bank</h1>
+
+    <div class="user-info">
+      <p><strong>Nombre:</strong> <span id="userName"></span></p>
+      <p><strong>Correo:</strong> <span id="userEmail"></span></p>
+      <p><strong>Miembro desde:</strong> <span id="createdAt"></span></p>
+    </div>
+
+    <div class="magys">
+      <h2>Mis Magys</h2>
+      <p><strong>Saldo actual:</strong> <span id="magysBalance">-</span> Magys</p>
+
+      <div class="actions">
+        <div>
+          <label>Monto</label>
+          <input type="number" id="amount" min="1" />
+        </div>
+        <div>
+          <button id="btnEarn">Sumar Magys (simular compra)</button>
+        </div>
+        <div>
+          <button id="btnRedeem">Canjear Magys</button>
+        </div>
+      </div>
+
+      <div class="message" id="msg"></div>
+    </div>
+  </div>
+
+  <script>
+    function ensureLoggedIn() {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = 'login.html';
+      }
+      return token;
+    }
+
+    const token = ensureLoggedIn();
+    const userNameSpan = document.getElementById('userName');
+    const userEmailSpan = document.getElementById('userEmail');
+    const createdAtSpan = document.getElementById('createdAt');
+    const magysBalanceSpan = document.getElementById('magysBalance');
+    const msg = document.getElementById('msg');
+
+    const storedName = localStorage.getItem('userName');
+    const storedEmail = localStorage.getItem('userEmail');
+    if (storedName) userNameSpan.textContent = storedName;
+    if (storedEmail) userEmailSpan.textContent = storedEmail;
+
+    async function loadMagys() {
+      try {
+        const res = await fetch('http://localhost:3000/api/magys', {
+          headers: {
+            'Authorization': 'Bearer ' + token
+          }
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.error || 'Error al cargar datos';
+          msg.style.color = 'red';
+          if (res.status === 401) {
+            localStorage.clear();
+            window.location.href = 'login.html';
+          }
+        } else {
+          const createdAt = data.user.created_at || '';
+          createdAtSpan.textContent = createdAt.replace('T', ' ').substring(0, 19);
+          magysBalanceSpan.textContent = data.magys.balance;
+          msg.textContent = '';
+        }
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Error de conexión con el servidor';
+        msg.style.color = 'red';
+      }
+    }
+
+    loadMagys();
+
+    document.getElementById('btnEarn').addEventListener('click', async () => {
+      await updateMagys('earn');
+    });
+
+    document.getElementById('btnRedeem').addEventListener('click', async () => {
+      await updateMagys('redeem');
+    });
+
+    async function updateMagys(action) {
+      msg.textContent = '';
+      const amount = parseInt(document.getElementById('amount').value, 10);
+      if (isNaN(amount) || amount <= 0) {
+        msg.textContent = 'Ingresa un monto válido.';
+        msg.style.color = 'red';
+        return;
+      }
+
+      try {
+        const res = await fetch('http://localhost:3000/api/magys', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ action, amount })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.error || 'Error al actualizar Magys';
+          msg.style.color = 'red';
+        } else {
+          msg.textContent = data.message;
+          msg.style.color = 'green';
+          magysBalanceSpan.textContent = data.balance;
+        }
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Error de conexión con el servidor';
+        msg.style.color = 'red';
+      }
+    }
+
+    document.getElementById('logoutLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      localStorage.clear();
+      window.location.href = 'login.html';
+    });
+  </script>
+</body>
+</html>
